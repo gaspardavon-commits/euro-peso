@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8">
+<title>Convertisseur euro peso</title>
+<meta name="claude:search" content="Convertisseur de devises euro et peso mexicain pour téléphone. On tape un prix sur un grand pavé numérique et la conversion s'affiche aussitôt ; un bouton inverse le sens, des raccourcis reprennent les billets courants et le taux se modifie à la main. Fond rose mexicain, touches blanches. Calculatrice de change, EUR MXN.">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest"><link rel="apple-touch-icon" href="icon-180.png"><link rel="icon" href="icon-192.png"><meta name="theme-color" content="#d6006f">
+<meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent"><meta name="apple-mobile-web-app-title" content="Euro Peso">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#d6006f,#4a0529);--pad:light-dark(#fff,#210313);--key:light-dark(#fbe6f0,#430b29);--ink:light-dark(#3a0420,#ffeaf4);--sun:#ffc928}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:#fff;font:16px/1.4 Outfit,system-ui,sans-serif}
+main{min-height:100%;padding-top:env(safe-area-inset-top);max-width:520px;margin:auto;display:flex;flex-direction:column}
+h1{font-size:16px;font-weight:500;margin:0;padding:8px 20px 0}
+button{font:inherit;color:inherit;border:0;background:none;cursor:pointer;touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+:focus-visible{outline:3px solid var(--sun);outline-offset:2px}
+.top{flex:1;display:flex;flex-direction:column;justify-content:center;padding:0 20px}
+.val{padding:3px 0}
+.val span{display:block;font-size:16px}
+.val b{display:block;font-weight:500;line-height:1.1;font-size:36px;white-space:nowrap;font-variant-numeric:tabular-nums}
+#out b{font-size:60px;font-weight:600;color:var(--sun)}
+#swap{align-self:flex-start;min-height:44px;padding:0 18px;border-radius:22px;background:#fff;color:#a80057;font-weight:600;margin:4px 0}
+.rate{display:flex;flex-wrap:wrap;align-items:center;gap:4px 8px;padding:0 20px 8px;font-size:15px}
+.rate input{width:88px;height:44px;font:600 16px Outfit,system-ui,sans-serif;text-align:center;color:#fff;background:#0003;border:1px solid #fff9;border-radius:10px}
+#info{width:100%;font-size:14px}
+.pad{background:var(--pad);color:var(--ink);padding:12px 16px calc(6px + env(safe-area-inset-bottom));border-radius:24px 24px 0 0}
+#quick{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:6px;margin-bottom:10px}
+#quick button{min-height:44px;border-radius:12px;border:1px solid light-dark(#e9a8c9,#80305a);font-size:15px;font-weight:500}
+#keys{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+#keys button{height:clamp(44px,7.4vh,68px);border-radius:16px;background:var(--key);font-size:27px;font-weight:500}
+#keys button:active,#quick button:active{background:var(--sun);color:#3a0420}
+#clear{width:100%;min-height:44px;margin-top:2px;font-weight:600}
+</style></head><body><main>
+<h1>Euro et peso mexicain</h1>
+<div class="top" aria-live="polite">
+<div class="val" id="in"><span></span><b></b></div>
+<button id="swap">Inverser le sens</button>
+<div class="val" id="out"><span></span><b></b></div>
+</div>
+<div class="rate"><label for="rate">1 € =</label><input id="rate" inputmode="decimal" autocomplete="off"><span>pesos</span><span id="info"></span></div>
+<div class="pad"><div id="quick"></div><div id="keys"></div><button id="clear">Effacer</button></div>
+</main>
+<script>{
+// Taux de référence : à mettre à jour ensemble
+const REF={rate:21.33,date:'2026-12-21'};
+const $=i=>document.getElementById(i),KEY='eurmxn';
+let s={from:'MXN',txt:'100',fresh:true,rate:REF.rate,date:REF.date};
+const name={MXN:'Pesos mexicains',EUR:'Euros'};
+const num=t=>parseFloat(t.replace(',','.'))||0;
+const nf=(n,d)=>n.toLocaleString('fr-FR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const unit=(t,c)=>t+(c==='EUR'?' €':' $');
+const today=()=>{const d=new Date();return[d.getFullYear(),d.getMonth()+1,d.getDate()].map(x=>String(x).padStart(2,'0')).join('-')};
+function fit(b,max){b.style.fontSize=max+'px';const w=b.clientWidth;if(b.scrollWidth>w)b.style.fontSize=Math.floor(max*w/b.scrollWidth)+'px'}
+function draw(){
+  const to=s.from==='MXN'?'EUR':'MXN',v=num(s.txt),r=s.from==='MXN'?v/s.rate:v*s.rate;
+  const [a,b]=s.txt.split(',');
+  $('in').children[0].textContent=name[s.from];
+  $('in').children[1].textContent=unit(nf(+a,0)+(b===undefined?'':','+b),s.from);
+  $('out').children[0].textContent=name[to];
+  $('out').children[1].textContent=unit(nf(r,2),to);
+  fit($('in').children[1],36);fit($('out').children[1],60);
+  const [y,m,d]=s.date.split('-');
+  $('info').textContent=`Taux du ${d}/${m}/${y}. Touche le chiffre pour le changer.`;
+  $('quick').innerHTML=(s.from==='MXN'?[50,100,200,500,1000]:[5,10,20,50,100]).map(n=>`<button data-q="${n}">${nf(n,0)}</button>`).join('');
+  try{localStorage.setItem(KEY,JSON.stringify(s))}catch{}
+}
+function press(k){
+  if(k==='del')s.txt=s.fresh?'0':s.txt.slice(0,-1)||'0';
+  else{
+    let t=s.fresh?'0':s.txt;
+    if(k===','){if(!t.includes(','))t+=','}
+    else if(t.includes(',')?t.split(',')[1].length<2:t.length<7)t=t==='0'?k:t+k;
+    s.txt=t}
+  s.fresh=false;draw()}
+$('keys').innerHTML=['1','2','3','4','5','6','7','8','9',',','0','del'].map(k=>`<button data-k="${k}"${k==='del'?' aria-label="Supprimer le dernier chiffre"':''}>${k==='del'?'⌫':k}</button>`).join('');
+$('keys').onclick=e=>{const b=e.target.closest('button');if(b)press(b.dataset.k)};
+$('quick').onclick=e=>{const b=e.target.closest('button');if(b){s.txt=b.dataset.q;s.fresh=true;draw()}};
+$('clear').onclick=()=>{s.txt='0';s.fresh=true;draw()};
+$('swap').onclick=()=>{s.from=s.from==='MXN'?'EUR':'MXN';s.fresh=true;draw()};
+$('rate').onfocus=e=>e.target.select();
+$('rate').oninput=e=>{const r=num(e.target.value);if(r>=5&&r<=100){s.rate=r;s.date=today();s.manual=true;draw()}};
+$('rate').onblur=()=>{$('rate').value=String(s.rate).replace('.',',')};
+$('rate').onkeydown=e=>{if(e.key==='Enter')e.target.blur()};
+addEventListener('keydown',e=>{if(e.target.id==='rate'||e.ctrlKey||e.metaKey)return;
+  if(/^[0-9]$/.test(e.key))press(e.key);else if(e.key===','||e.key==='.')press(',');else if(e.key==='Backspace')press('del')});
+addEventListener('resize',draw);document.fonts?.ready.then(draw);
+function start(d){
+  let o=d&&d.txt?d:null;
+  if(!o)try{o=JSON.parse(localStorage.getItem(KEY))}catch{}
+  if(o&&o.txt&&name[o.from]&&o.rate>0){
+    s={...s,...o,fresh:true};
+    if(!(o.date>=REF.date)){s.rate=REF.rate;s.date=REF.date;s.manual=false}}
+  $('rate').value=String(s.rate).replace('.',',');draw()}
+start();
+// Taux du jour (Frankfurter), au lancement et au retour dans l'appli ; sans réseau, on garde le dernier
+async function refresh(){
+  try{
+    const j=(await (await fetch('https://api.frankfurter.dev/v2/rates?base=EUR&quotes=MXN')).json())[0],r=j.rate;
+    if(r>=5&&r<=100&&/^\d{4}-\d\d-\d\d$/.test(j.date)&&(s.manual?j.date>s.date:j.date>=s.date)){
+      s.rate=r;s.date=j.date;s.manual=false;draw();
+      if(document.activeElement!==$('rate'))$('rate').value=String(r).replace('.',',')}
+  }catch{}
+}
+refresh();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)refresh()});
+if('serviceWorker'in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+}</script></body></html>
